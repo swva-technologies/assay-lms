@@ -1,0 +1,15 @@
+module
+
+public import LMS.Parameters
+public import LMS.Hash
+public import LMS.Ots
+public import LMS.Tree
+public import LMS.Hss
+
+/-!
+# LMS
+
+Root import file of the LMS/HSS model (RFC 8554, RFC 9858, NIST SP 800-208): executable key
+generation, signing and verification on byte arrays, checked against the official test
+vectors, with theorems on the same definitions.
+-/

@@ -1,0 +1,97 @@
+module
+
+public import LMS.Tree
+
+/-!
+# HSS
+
+The hierarchical signature system of RFC 8554 § 6 on byte arrays: the public key
+`u32str(L) || pub[0]`, signing with the private keys of every level (Algorithm 8, given the
+leaf index and randomizer each level signs with), and verification (Algorithm 10).
+-/
+
+@[expose] public section
+
+namespace LMS
+
+/-- The length of the LMS signature at the start of `sig`, read from its LM-OTS and LMS type
+codes; `none` when either is unknown. -/
+def lmsSignatureLength? (sig : ByteArray) : Option Nat := do
+  let ots ← OtsType.ofCode? (← readU32 sig 4)
+  let lms ← LmsType.ofCode? (← readU32 sig (4 + ots.signatureBytes))
+  some (lms.signatureBytes ots)
+
+/-- The length of the LMS public key at the start of `pk`, from its LMS type code. -/
+def lmsPublicKeyLength? (pk : ByteArray) : Option Nat := do
+  let lms ← LmsType.ofCode? (← readU32 pk 0)
+  some lms.publicKeyBytes
+
+/-- Split an HSS signature body into `count` pairs (LMS signature, next public key) and the
+final LMS signature, which must end exactly at the end of `sig`. -/
+def splitHss (sig : ByteArray) : Nat → Nat → Option (List (ByteArray × ByteArray) × ByteArray)
+  | 0, off => do
+    let len ← lmsSignatureLength? (sig.extract off sig.size)
+    if off + len ≠ sig.size then none
+    some ([], sig.extract off sig.size)
+  | count + 1, off => do
+    let sigLen ← lmsSignatureLength? (sig.extract off sig.size)
+    let pkOff := off + sigLen
+    let pkLen ← lmsPublicKeyLength? (sig.extract pkOff sig.size)
+    if pkOff + pkLen > sig.size then none
+    let (rest, last) ← splitHss sig count (pkOff + pkLen)
+    some ((sig.extract off pkOff, sig.extract pkOff (pkOff + pkLen)) :: rest, last)
+
+/-- HSS verification (Algorithm 10): `Nspk + 1` must equal the key's `L`; each LMS signature
+verifies the next level's public key under the current one, and the last verifies the
+message. -/
+def hssVerify (pk message sig : ByteArray) : Bool :=
+  match readU32 pk 0, readU32 sig 0 with
+  | some levels, some nspk =>
+    if nspk + 1 ≠ levels then false
+    else match splitHss sig nspk 4 with
+      | none => false
+      | some (pairs, last) =>
+        let top := pk.extract 4 pk.size
+        let step := fun (acc : Option ByteArray) (pair : ByteArray × ByteArray) =>
+          acc.bind fun key => if lmsVerify key pair.2 pair.1 then some pair.2 else none
+        match pairs.foldl step (some top) with
+        | some key => lmsVerify key message last
+        | none => false
+  | _, _ => false
+
+/-- One level of an HSS private key, with the leaf it signs at: the types, identifier `I`,
+`SEED` (Appendix A) and the leaf index `q`. The leaf's randomizer is `OtsType.randomizer`. -/
+structure HssLevel where
+  /-- The LMS type. -/
+  lms : LmsType
+  /-- The LM-OTS type. -/
+  ots : OtsType
+  /-- The identifier `I`. -/
+  ident : ByteArray
+  /-- The seed of the private key. -/
+  seed : ByteArray
+  /-- The leaf this level signs with. -/
+  q : Nat
+
+/-- The LMS public key of a level, computed from its tree. -/
+def HssLevel.publicKey (lv : HssLevel) (nodes : Array ByteArray) : ByteArray :=
+  lv.lms.publicKey lv.ots lv.ident nodes[1]!
+
+/-- The HSS public key of a chain of levels: `u32str(L) || pub[0]`. -/
+def hssPublicKey (levels : List HssLevel) : ByteArray :=
+  match levels with
+  | [] => ByteArray.empty
+  | top :: _ => u32str levels.length ++ top.publicKey (top.lms.tree top.ots top.ident top.seed)
+
+/-- HSS signing (Algorithm 8): `u32str(L - 1) || sig[0] || pub[1] || ... || sig[L-1]`, where
+level `i < L - 1` signs the public key of level `i + 1` and the last level signs the message. -/
+def hssSign (levels : List HssLevel) (message : ByteArray) : ByteArray :=
+  let trees := levels.map fun lv => lv.lms.tree lv.ots lv.ident lv.seed
+  let pubs := (levels.zip trees).map fun (lv, nodes) => lv.publicKey nodes
+  let signed := pubs.drop 1 ++ [message]
+  let parts := ((levels.zip trees).zip signed).zipIdx.map fun (((lv, nodes), msg), i) =>
+    let s := lv.lms.sign lv.ots lv.ident lv.seed nodes lv.q (lv.ots.randomizer lv.ident lv.seed lv.q) msg
+    if i + 1 < levels.length then s ++ msg else s
+  concatBytes (u32str (levels.length - 1) :: parts)
+
+end LMS

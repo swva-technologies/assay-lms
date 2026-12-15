@@ -1,1 +1,40 @@
 # assay-lms
+
+LMS and HSS (RFC 8554; the SHA-256/192 and SHAKE256 parameter sets of RFC 9858 and NIST
+SP 800-208) on [Assay](https://github.com/swva-technologies/assay): the stateful hash-based
+signatures as executable Lean on byte arrays, checked byte for byte against every official
+test vector, with theorems on the same definitions.
+
+**Target.** RFC 8554, RFC 9858 and NIST SP 800-208, with the NIST ACVP-Server vector sets at
+a pinned commit: recorded in [`docs/PLAN.md`](docs/PLAN.md).
+
+## Status
+
+| Item | Status |
+|------|--------|
+| Parameter sets: 16 LM-OTS and 20 LMS types | data; `p`, `ls` and sizes proved equal to the RFC tables |
+| LM-OTS, LMS and HSS key generation, signing, verification | executable, on byte arrays |
+| RFC 8554 Appendix F (2 HSS cases), RFC 9858 Appendix A (4 cases) | all match: verification, and key generation and signing from the RFCs' seeds |
+| ACVP LMS keyGen (9), sigGen (62), sigVer (16), revisions 1.0 and SP800-208 | all match |
+| Correctness (honest signatures verify) | not started |
+| Security | not started |
+
+Each theorem's status (Proved, Proved under assumption, Statement only, Tested) is in
+[`docs/API_SURFACE.md`](docs/API_SURFACE.md); cite results only with it.
+
+## Building
+
+```bash
+./scripts/setup_lean_env.sh     # elan and the Lean toolchain, SHA-256 verified
+source ~/.elan/env
+lake exe cache get              # Mathlib build cache
+lake build                      # the LMS library
+./scripts/fetch_vectors.sh      # the ACVP vector sets and the RFC test cases into kat/
+lake exe vectors                # every vector; ACVP_TESTS=<n> (per group), ACVP_FIRST=<i>,
+                                #   ACVP_SETS=<LMS type>/<LM-OTS type>,... bound the run
+```
+
+CI runs Assay's shared gates (`assay-gates.yml`) at the Assay commit pinned in
+`lakefile.lean`: the build without warnings, no `sorry`, no `axiom` declarations, manifest
+drift, hypothesis consumption, the axiom audit, the headline statement freeze, the naming
+rule, and every test vector.
