@@ -106,6 +106,20 @@ def rfcCase (t : Acvp.Test) : IO Unit := do
     Acvp.check (hssPublicKey levels == pk) s!"{t.label}: public key mismatch"
     Acvp.check (hssSign levels message == sig) s!"{t.label}: signature mismatch"
 
+/-- RFC 8554 § 6 allows one to eight levels. No official vector has more, so this builds
+chains of `LMS_SHA256_M32_H5` / `LMOTS_SHA256_N32_W1` levels: one and eight levels verify, nine
+are rejected. -/
+def levelBound : IO Unit := do
+  let some lms := LmsType.ofName? "LMS_SHA256_M32_H5" | throw (IO.userError "no LMS type")
+  let some ots := OtsType.ofName? "LMOTS_SHA256_N32_W1" | throw (IO.userError "no LM-OTS type")
+  let message := "eight levels at most".toUTF8
+  for count in [1, 8, 9] do
+    let levels : List HssLevel := (List.range count).map fun i =>
+      ⟨lms, ots, ⟨Array.replicate 16 i.toUInt8⟩, ⟨Array.replicate 32 (i + 64).toUInt8⟩, i⟩
+    let ok := hssVerify (hssPublicKey levels) message (hssSign levels message)
+    Acvp.check (ok == decide (count ≤ 8)) s!"HSS with {count} levels: verification returned {ok}"
+  IO.println "HSS level bound: 1 and 8 levels verify, 9 are rejected"
+
 /-- The vector sets: ACVP's five LMS sets and the two RFCs' test cases. -/
 def checks : List Acvp.Check :=
   let acvp (file mode revision : String) (n : Nat) (run : Acvp.Test → IO Unit) : Acvp.Check :=
@@ -124,4 +138,5 @@ def checks : List Acvp.Check :=
 end Vectors
 
 def main : IO Unit := do
+  Vectors.levelBound
   Acvp.run (← Acvp.Config.fromEnv { dir := "kat" }) Vectors.checks

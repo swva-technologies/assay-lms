@@ -15,7 +15,7 @@ each place where the specification documents, the vectors and the model disagree
 * **`LMS/Tree.lean`**: LMS (§ 5): the tree as an array by node number, signing with the
   authentication path, verification by climbing from the leaf.
 * **`LMS/Hss.lean`**: HSS (§ 6): parsing a signature into its levels by their type codes,
-  verification, and signing from each level's seed and leaf.
+  verification (one to eight levels, § 6), and signing from each level's seed and leaf.
 * **`scripts/Vectors.lean`** (`lake exe vectors`): the vectors on `Assay.Kat.Acvp`.
 
 Everything is executable and tested; the theorems of L1 will relate it to specifications.

@@ -47,7 +47,7 @@ message. -/
 def hssVerify (pk message sig : ByteArray) : Bool :=
   match readU32 pk 0, readU32 sig 0 with
   | some levels, some nspk =>
-    if nspk + 1 ≠ levels then false
+    if levels > 8 ∨ nspk + 1 ≠ levels then false
     else match splitHss sig nspk 4 with
       | none => false
       | some (pairs, last) =>
