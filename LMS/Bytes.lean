@@ -123,4 +123,43 @@ theorem readU32_append_size_add (a b : ByteArray) (off : Nat) :
 theorem readU32_append_size (a b : ByteArray) : readU32 (a ++ b) a.size = readU32 b 0 := by
   simpa using readU32_append_size_add a b 0
 
+theorem get!_eq_getElem (b : ByteArray) (k : Nat) (h : k < b.size) : b.get! k = b[k] := by
+  obtain ⟨arr⟩ := b
+  simp only [ByteArray.get!, ByteArray.getElem_eq_getElem_data]
+  exact getElem!_pos arr k h
+
+/-- The four bytes that `readU32` reads are `u32str` of the value it returns. -/
+theorem extract_of_readU32 (b : ByteArray) (off v : Nat) (h : readU32 b off = some v) :
+    b.extract off (off + 4) = u32str v := by
+  unfold readU32 at h
+  split_ifs at h with hsz
+  obtain rfl := Option.some.inj h.symm
+  have hlt : ∀ i, (b.get! i).toNat < 256 := fun i => (b.get! i).toNat_lt
+  have h0 := hlt off; have h1 := hlt (off + 1); have h2 := hlt (off + 2); have h3 := hlt (off + 3)
+  rw [get!_eq_getElem b off (by omega)] at h0 ⊢
+  rw [get!_eq_getElem b (off + 1) (by omega)] at h1 ⊢
+  rw [get!_eq_getElem b (off + 2) (by omega)] at h2 ⊢
+  rw [get!_eq_getElem b (off + 3) (by omega)] at h3 ⊢
+  apply ByteArray.ext_getElem
+  · rw [size_u32str, ByteArray.size_extract]; omega
+  intro i hi hi'
+  rw [ByteArray.getElem_extract]
+  have hi4 : i < 4 := by rw [size_u32str] at hi'; exact hi'
+  simp only [ByteArray.getElem_eq_getElem_data] at h0 h1 h2 h3 ⊢
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> simp only [u32str] <;>
+    apply UInt8.toNat_inj.1 <;> simp [Nat.toUInt8] <;> omega
+
+/-- A slice of `len` blocks of `n` bytes is the concatenation of its blocks. -/
+theorem extract_eq_concatBytes_ofFn (b : ByteArray) (a n : Nat) :
+    ∀ len, b.extract a (a + n * len) =
+      concatBytes (List.ofFn fun i : Fin len => b.extract (a + n * i) (a + n * (i + 1)))
+  | 0 => by simp
+  | len + 1 => by
+    rw [List.ofFn_succ_last, concatBytes_append]
+    simp only [Fin.val_castSucc, Fin.val_last]
+    rw [← extract_eq_concatBytes_ofFn b a n len,
+      ByteArray.extract_eq_extract_append_extract (a + n * len) (by omega)
+        (Nat.add_le_add_left (Nat.mul_le_mul_left _ (Nat.le_succ _)) _)]
+    simp
+
 end LMS

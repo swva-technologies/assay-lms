@@ -47,3 +47,43 @@ example (levels : List HssLevel) (hne : levels ≠ []) (hlen : levels.length ≤
     (message : ByteArray) :
     hssVerify (hssPublicKey levels) message (hssSign levels message) = true :=
   hssVerify_sign levels hne hlen hwf message
+
+example (t : OtsType) (ht : t ∈ otsTypes) (s : ByteArray) (hs : s.size = t.n) :
+    t.digits s = List.ofFn (n := t.u + IncomparableEncoding.Winternitz.checksumWidth t.u t.w)
+      fun k => (IncomparableEncoding.Winternitz.word (t.payload s) (chainOrder _ _ k)).val :=
+  OtsType.digits_eq_word ht s hs
+
+example {lms : LmsType} {ots : OtsType} (hc : Gxmss.Compatible lms ots) (key : Gxmss.Key lms) :
+    Gxmss.publicKeyOf lms ots key = Gxmss.encodePublicKey lms ots
+      (GXMSS.PRFDerived.keys (Gxmss.hashInstance lms ots) (Gxmss.prfEval lms ots)
+        (Gxmss.interpretation lms) key).1 :=
+  Gxmss.publicKeyOf_eq hc key
+
+example {lms : LmsType} {ots : OtsType} (hc : Gxmss.Compatible lms ots) (key : Gxmss.Key lms)
+    (q : Fin (2 ^ lms.h)) (message : ByteArray) :
+    Option.map (Gxmss.encodeSignature lms ots q) (GXMSS.PRFDerived.run (Gxmss.hashInstance lms ots)
+      (Gxmss.encoding lms ots) (Gxmss.prfEval lms ots) (Gxmss.interpretation lms) 1 key q
+        message).output = some (Gxmss.signatureOf lms ots key q message) :=
+  Gxmss.run_output_eq hc key q message
+
+example {lms : LmsType} {ots : OtsType} (hc : Gxmss.Compatible lms ots)
+    (pk : GXMSS.PublicKey Gxmss.Ident (Gxmss.Hash lms)) (q : Fin (2 ^ lms.h))
+    (message raw : ByteArray)
+    (hv : lmsVerify (Gxmss.encodePublicKey lms ots pk) message raw = true)
+    (hq : readU32 raw 0 = some q.val) :
+    raw = Gxmss.encodeSignature lms ots q (Gxmss.readSignature lms ots raw) ∧
+      GXMSS.verify (Gxmss.hashInstance lms ots) (Gxmss.encoding lms ots) pk q message
+        (Gxmss.readSignature lms ots raw) = true :=
+  Gxmss.verify_of_lmsVerify hc pk q message raw hv hq
+
+example {lms : LmsType} {ots : OtsType} (hc : Gxmss.Compatible lms ots) (qs : ℕ)
+    (adv : SyncSignatureAlg.UnforgeableAdversary unifSpec ByteArray (Fin (2 ^ lms.h)) ByteArray
+      ByteArray)
+    (hqueries : SyncSignatureAlg.SigningQueryBound qs adv) :
+    (Gxmss.byteScheme lms ots).strongUnforgeableAdvantage ProbCompRuntime.probComp adv ≤
+      GXMSS.PRFDerived.Unforgeability.strongUnforgeabilityBound (Gxmss.hashInstance lms ots)
+        (Gxmss.encoding lms ots) (Gxmss.prf lms ots) (Gxmss.interpretation lms) 1 qs
+        hc.width_pos hc.w_pos
+        (Assay.SyncEncoding.reduce (Gxmss.encodePublicKey lms ots) (Gxmss.encodeSignature lms ots)
+          (fun _ raw => Gxmss.readSignature lms ots raw) adv) :=
+  Gxmss.byteScheme_strongUnforgeableAdvantage_le hc qs adv hqueries

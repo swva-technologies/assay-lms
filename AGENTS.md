@@ -46,6 +46,10 @@ LMS/
   Bytes.lean             Sizes of the encodings, reading u32str back, slicing concatenations
   TreeSpec.lean          The tree as a recursive specification; the executable tree holds its nodes
   Correctness.lean       Honest LM-OTS, LMS and HSS signatures verify
+  Checksum.lean          LM-OTS digits as VCVio's Winternitz word, through the checksum-reversing chainOrder
+  Gxmss.lean             LMS as VCVio's PRF-derived generalized XMSS
+  GxmssBytes.lean        The executable key generation, signing and verification encode it
+  Security.lean          Strong unforgeability of the executable LMS functions (VCVio's bound)
 scripts/
   setup_lean_env.sh      Lean environment setup
   HeadlineStatements.lean Headline statement freeze
