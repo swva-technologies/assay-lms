@@ -5,6 +5,9 @@ public import LMS.Hash
 public import LMS.Ots
 public import LMS.Tree
 public import LMS.Hss
+public import LMS.Bytes
+public import LMS.TreeSpec
+public import LMS.Correctness
 
 /-!
 # LMS

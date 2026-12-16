@@ -39,8 +39,8 @@ def types (t : Acvp.Test) : IO (LmsType × OtsType) := do
 def keyGen (t : Acvp.Test) : IO Unit := do
   let (lms, ots) ← types t
   let ident ← t.bytes "i"
-  let nodes := lms.tree ots ident (← t.bytes "seed")
-  Acvp.check (lms.publicKey ots ident nodes[1]! == (← t.bytes "publicKey"))
+  let levels := lms.tree ots ident (← t.bytes "seed")
+  Acvp.check (lms.publicKey ots ident (lms.root levels) == (← t.bytes "publicKey"))
     s!"{t.label}: public key mismatch"
 
 /-- ACVP sigGen: the record's signature verifies. -/

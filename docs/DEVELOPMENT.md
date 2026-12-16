@@ -12,13 +12,26 @@ each place where the specification documents, the vectors and the model disagree
 * **`LMS/Ots.lean`**: LM-OTS (RFC 8554 § 4). The chain is VCVio's `IndexedChain.chain`, with
   position `j` the chain's iteration index, so signing runs positions `0 .. a - 1` and
   verification `a .. 2^w - 2`.
-* **`LMS/Tree.lean`**: LMS (§ 5): the tree as an array by node number, signing with the
+* **`LMS/Tree.lean`**: LMS (§ 5): the tree as a list of levels from the leaves up, signing with the
   authentication path, verification by climbing from the leaf.
 * **`LMS/Hss.lean`**: HSS (§ 6): parsing a signature into its levels by their type codes,
   verification (one to eight levels, § 6), and signing from each level's seed and leaf.
+* **`LMS/Bytes.lean`**: sizes of the encodings and hashes; reading `u32str` back; slicing a
+  concatenation of equal-length arrays into its parts.
+* **`LMS/TreeSpec.lean`**: the tree as a recursive specification, `LmsType.node`. The
+  executable tree is built level by level (`levelsFrom`, `levelUp`) so that level `lv` is
+  `levelUp` applied `lv` times to the leaves, which makes its nodes `node lv j` by induction
+  (`tree_getElem`). Climbing from node `j` of level `lv` along its siblings reaches the root
+  (`climb_node`).
+* **`LMS/Correctness.lean`**: honest signatures verify. LM-OTS composes the signer's and the
+  verifier's chain runs with VCVio's `chain_add`. LMS reads the signature back field by field
+  (type codes, sizes, the LM-OTS signature, each path node) and climbs to the root. HSS
+  inducts over the levels (`splitHss_hssBody`): with the signature, public key and remainder
+  generalized to opaque byte strings, the proof never unfolds a tree.
 * **`scripts/Vectors.lean`** (`lake exe vectors`): the vectors on `Assay.Kat.Acvp`.
 
-Everything is executable and tested; the theorems of L1 will relate it to specifications.
+Every function is executable and tested by the vectors; the correctness theorems are about
+these same functions.
 
 ## The vectors
 

@@ -43,6 +43,9 @@ LMS/
   Ots.lean               LM-OTS: digits, checksum, chains, private key, signing, candidate public key
   Tree.lean              LMS: the Merkle tree, signing with the authentication path, verification
   Hss.lean               HSS: signature parsing, verification, signing from each level's seed
+  Bytes.lean             Sizes of the encodings, reading u32str back, slicing concatenations
+  TreeSpec.lean          The tree as a recursive specification; the executable tree holds its nodes
+  Correctness.lean       Honest LM-OTS, LMS and HSS signatures verify
 scripts/
   setup_lean_env.sh      Lean environment setup
   HeadlineStatements.lean Headline statement freeze
