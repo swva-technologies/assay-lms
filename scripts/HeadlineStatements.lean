@@ -27,3 +27,23 @@ example :
        (15, 32, 5), (16, 32, 10), (17, 32, 15), (18, 32, 20), (19, 32, 25),
        (20, 24, 5), (21, 24, 10), (22, 24, 15), (23, 24, 20), (24, 24, 25)] :=
   LmsType.table
+
+example (t : OtsType) (hcode : t.code < 2 ^ 32) (ident : ByteArray) (q : Nat)
+    (x : List ByteArray) (hx : x.length = t.p) (hxn : ∀ xi ∈ x, xi.size = t.n)
+    (c : ByteArray) (hc : c.size = t.n) (message : ByteArray) :
+    t.candidate ident q (t.sign ident q x c message) message = some (t.publicK ident q x) :=
+  t.candidate_sign hcode ident q x hx hxn c hc message
+
+example {t : LmsType} (ht : t ∈ lmsTypes) {ots : OtsType} (hots : ots ∈ otsTypes)
+    (ident : ByteArray) (hident : ident.size = 16) (seed : ByteArray) (q : Nat)
+    (hq : q < 2 ^ t.h) (c : ByteArray) (hc : c.size = ots.n) (message : ByteArray) :
+    lmsVerify (t.publicKey ots ident (t.root (t.tree ots ident seed))) message
+      (t.sign ots ident seed (t.tree ots ident seed) q c message) = true :=
+  LmsType.lmsVerify_sign ht hots ident hident seed q hq c hc message
+
+example (levels : List HssLevel) (hne : levels ≠ []) (hlen : levels.length ≤ 8)
+    (hwf : ∀ lv ∈ levels, lv.lms ∈ lmsTypes ∧ lv.ots ∈ otsTypes ∧ lv.ident.size = 16 ∧
+      lv.q < 2 ^ lv.lms.h)
+    (message : ByteArray) :
+    hssVerify (hssPublicKey levels) message (hssSign levels message) = true :=
+  hssVerify_sign levels hne hlen hwf message

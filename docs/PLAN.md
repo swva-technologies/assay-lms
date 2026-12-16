@@ -32,8 +32,8 @@ A scheme joins Assay when this repository has (Assay `docs/DEVELOPMENT.md` § 4.
 | 4 | Executable key generation, signing and verification on byte arrays | done (`LMS/Ots.lean`, `LMS/Tree.lean`, `LMS/Hss.lean`) |
 | 5 | All official vectors reproduced (here RFC test cases and ACVP vector sets, through `Assay.Kat.Acvp`) | done: 6 RFC cases, 9 keyGen, 62 sigGen, 16 sigVer |
 | 6 | Specification quirks recorded (`docs/DEVELOPMENT.md`) | done |
-| 7 | Bridge theorems, or each executable function listed as tested only | tested only (`docs/API_SURFACE.md`) |
-| 8 | Correctness: honest signatures verify, for every parameter set | L1 |
+| 7 | Bridge theorems, or each executable function listed as tested only | tested only, with the tree proved equal to its recursive specification (`tree_getElem`) (`docs/API_SURFACE.md`) |
+| 8 | Correctness: honest signatures verify, for every parameter set | done (`OtsType.candidate_sign`, `LmsType.lmsVerify_sign`, `hssVerify_sign`) |
 | 9 | Security: the scheme's notion as a bound on a named reduction under named assumptions | L2 |
 | 10 | The shared gates in CI (`assay-gates.yml`) | done |
 | 11 | Differential tests against the reference (`Assay.Kat.Differential`, the `differential-command` of the gates) | L3 |
@@ -44,7 +44,7 @@ One pull request per milestone, each with every test passing locally.
 
 1. **L0, conformance.** The parameter tables, LM-OTS, LMS and HSS on byte arrays, the fetch
    and extraction scripts, every official vector, CI.
-2. **L1, correctness.** For every parameter set, an honest LM-OTS, LMS and HSS signature
+2. **L1, correctness** (done). For every parameter set, an honest LM-OTS, LMS and HSS signature
    verifies: chain composition (`chain_add`), the authentication path climbs to the root of
    the tree, and the byte encodings parse back.
 3. **L2, security.** LMS unforgeability of a one-time-used key, in the random-oracle model

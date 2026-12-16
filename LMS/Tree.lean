@@ -32,35 +32,47 @@ def leafHash (ident : ByteArray) (r : Nat) (k : ByteArray) : ByteArray :=
 def interiorHash (ident : ByteArray) (r : Nat) (left right : ByteArray) : ByteArray :=
   t.hash.digest (concatBytes [ident, u32str r, u16str dIntr, left, right])
 
-/-- The tree `T`, as an array indexed by node number (entry 0 unused): the leaves
-`T[2^h + q]` from the LM-OTS public keys of the private keys of `SEED` (Appendix A), and the
-interior nodes from their children. -/
-def tree (ots : OtsType) (ident seed : ByteArray) : Array ByteArray := Id.run do
-  let leaves := 2 ^ t.h
-  let mut nodes : Array ByteArray := Array.replicate (2 * leaves) ByteArray.empty
-  for q in [0:leaves] do
-    let k := ots.publicK ident q (ots.privateKey ident seed q)
-    nodes := nodes.set! (leaves + q) (t.leafHash ident (leaves + q) k)
-  for i in [1:leaves] do
-    let r := leaves - i
-    nodes := nodes.set! r (t.interiorHash ident r nodes[2 * r]! nodes[2 * r + 1]!)
-  return nodes
+/-- The leaf hashes `T[2^h + q]`, `q < 2^h`, from the LM-OTS public keys of the private keys of
+`SEED` (Appendix A). -/
+def leaves (ots : OtsType) (ident seed : ByteArray) : Array ByteArray :=
+  Array.ofFn (n := 2 ^ t.h) fun q =>
+    t.leafHash ident (2 ^ t.h + q.val) (ots.publicK ident q (ots.privateKey ident seed q))
+
+/-- The level above level `lv` of the tree: node `j` hashes nodes `2j` and `2j + 1` of `cur`,
+under its node number `2^(h - lv - 1) + j`. -/
+def levelUp (ident : ByteArray) (lv : Nat) (cur : Array ByteArray) : Array ByteArray :=
+  Array.ofFn (n := cur.size / 2) fun j =>
+    t.interiorHash ident (2 ^ (t.h - lv - 1) + j.val) cur[2 * j.val]! cur[2 * j.val + 1]!
+
+/-- The levels `lv, lv + 1, ..., lv + k` of the tree, from level `lv`. -/
+def levelsFrom (lt : LmsType) (ident : ByteArray) (lv : Nat) (cur : Array ByteArray) :
+    Nat → List (Array ByteArray)
+  | 0 => [cur]
+  | k + 1 => cur :: lt.levelsFrom ident (lv + 1) (lt.levelUp ident lv cur) k
+
+/-- The tree, level by level from the leaves (level 0) to the root (level `h`); level `lv`
+holds the nodes `T[2^(h - lv) + j]`, `j < 2^(h - lv)` (Algorithm 5). -/
+def tree (ots : OtsType) (ident seed : ByteArray) : List (Array ByteArray) :=
+  t.levelsFrom ident 0 (t.leaves ots ident seed) t.h
+
+/-- The root `T[1]` of a tree. -/
+def root (levels : List (Array ByteArray)) : ByteArray := levels[t.h]![0]!
 
 /-- The public key `u32str(type) || u32str(otstype) || I || T[1]`. -/
 def publicKey (ots : OtsType) (ident root : ByteArray) : ByteArray :=
   concatBytes [u32str t.code, u32str ots.code, ident, root]
 
-/-- The authentication path of leaf `q`: the siblings of the nodes from the leaf to the root's
-children, `T[⌊(2^h + q) / 2^i⌋ xor 1]` for `i < h`. -/
-def path (nodes : Array ByteArray) (q : Nat) : List ByteArray :=
-  (List.range t.h).map fun i => nodes[((2 ^ t.h + q) / 2 ^ i) ^^^ 1]!
+/-- The authentication path of leaf `q` (Appendix D): at each level `lv < h`, the sibling of the
+node above the leaf, node `⌊q / 2^lv⌋ xor 1` of that level. -/
+def path (levels : List (Array ByteArray)) (q : Nat) : List ByteArray :=
+  (List.range t.h).map fun lv => levels[lv]![(q / 2 ^ lv) ^^^ 1]!
 
 /-- Signing at leaf `q` with randomizer `C`, given the tree: `u32str(q) || lmots_signature ||
 u32str(type) || path[0] || ... || path[h-1]`. -/
-def sign (ots : OtsType) (ident seed : ByteArray) (nodes : Array ByteArray) (q : Nat)
-    (c message : ByteArray) : ByteArray :=
+def sign (ots : OtsType) (ident seed : ByteArray) (levels : List (Array ByteArray))
+    (q : Nat) (c message : ByteArray) : ByteArray :=
   concatBytes ([u32str q, ots.sign ident q (ots.privateKey ident seed q) c message,
-    u32str t.code] ++ t.path nodes q)
+    u32str t.code] ++ t.path levels q)
 
 /-- Climbing from the leaf node `r` with value `tmp` along `path` (Algorithm 6a, step 3). -/
 def climb (ident : ByteArray) : Nat → ByteArray → List ByteArray → ByteArray
