@@ -1,0 +1,22 @@
+name: Lean 4 Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    # Pin to the Assay commit of lakefile.lean.
+    uses: swva-technologies/assay/.github/workflows/assay-gates.yml@cdc4bdfaf833cb4c583bcd142e65f47c0286558d
+    with:
+      roots: LMS
+      source-dirs: LMS scripts
+      test-command: ./scripts/fetch_vectors.sh && lake build vectors && lake exe vectors
