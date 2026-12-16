@@ -50,6 +50,7 @@ LMS/
   Gxmss.lean             LMS as VCVio's PRF-derived generalized XMSS
   GxmssBytes.lean        The executable key generation, signing and verification encode it
   Security.lean          Strong unforgeability of the executable LMS functions (VCVio's bound)
+  HssSecurity.lean       HSS as nested two-level schemes (Assay.SyncHierarchy); its bound, every level
 scripts/
   setup_lean_env.sh      Lean environment setup
   HeadlineStatements.lean Headline statement freeze

@@ -87,3 +87,15 @@ example {lms : LmsType} {ots : OtsType} (hc : Gxmss.Compatible lms ots) (qs : �
         (Assay.SyncEncoding.reduce (Gxmss.encodePublicKey lms ots) (Gxmss.encodeSignature lms ots)
           (fun _ raw => Gxmss.readSignature lms ots raw) adv) :=
   Gxmss.byteScheme_strongUnforgeableAdvantage_le hc qs adv hqueries
+
+example (top : LmsType × OtsType) (rest : List (LmsType × OtsType))
+    (hlevels : rest.length + 1 ≤ 8) (hc : Gxmss.AllCompatible top rest) (qs : ℕ)
+    (adv : SyncSignatureAlg.UnforgeableAdversary unifSpec ByteArray (Gxmss.Epoch top rest)
+      ByteArray ByteArray)
+    (hqueries : SyncSignatureAlg.SigningQueryBound qs adv) :
+    (Gxmss.hssScheme top rest).strongUnforgeableAdvantage ProbCompRuntime.probComp adv ≤
+      Gxmss.hssBound qs top rest hc
+        (Assay.SyncEncoding.reduce (fun pk => u32str (rest.length + 1) ++ pk)
+          (fun _ body => u32str rest.length ++ body) (fun _ raw => raw.extract 4 raw.size)
+          adv) :=
+  Gxmss.hssScheme_strongUnforgeableAdvantage_le top rest hlevels hc qs adv hqueries

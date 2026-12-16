@@ -12,6 +12,7 @@ public import LMS.Checksum
 public import LMS.Gxmss
 public import LMS.GxmssBytes
 public import LMS.Security
+public import LMS.HssSecurity
 
 /-!
 # LMS

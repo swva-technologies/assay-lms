@@ -17,7 +17,7 @@ a pinned commit: recorded in [`docs/PLAN.md`](docs/PLAN.md).
 | RFC 8554 Appendix F (2 HSS cases), RFC 9858 Appendix A (4 cases) | all match: verification, and key generation and signing from the RFCs' seeds |
 | ACVP LMS keyGen (9), sigGen (62), sigVer (16), revisions 1.0 and SP800-208 | all match |
 | Correctness (honest signatures verify) | proved for LM-OTS, LMS and HSS (one to eight levels), every parameter set |
-| Security | LMS: strong unforgeability of the executable functions bounded by VCVio's bound for PRF-derived generalized XMSS, which is a sum of named reductions' advantages (Proved; HSS not yet) |
+| Security | LMS: strong unforgeability of the executable functions bounded by VCVio's bound for PRF-derived generalized XMSS, which is a sum of named reductions' advantages; HSS (one to eight levels): the same, summed over every level of every certified chain (Proved) |
 
 Each theorem's status (Proved, Proved under assumption, Statement only, Tested) is in
 [`docs/API_SURFACE.md`](docs/API_SURFACE.md); cite results only with it.
