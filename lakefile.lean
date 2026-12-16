@@ -27,3 +27,9 @@ lean_lib LMS where
 lean_exe vectors where
   root := `Vectors
   srcDir := "scripts"
+
+-- Differential tests against cisco/hash-sigs (`lake exe diff`), on Assay's differential runner;
+-- `scripts/build_reference.sh` builds the C side first.
+lean_exe diff where
+  root := `Differential
+  srcDir := "scripts"

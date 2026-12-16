@@ -64,6 +64,14 @@ each place where the specification documents, the vectors and the model disagree
   leaf, `hssBound` of the levels below for the inner reduction there. The bound grows with the
   number of leaves of the upper levels, which is the cost of guessing the attacked leaf.
 * **`scripts/Vectors.lean`** (`lake exe vectors`): the vectors on `Assay.Kat.Acvp`.
+* **`scripts/Differential.lean`** (`lake exe diff`): `hssSign`, `hssVerify` and the tree beside
+  cisco/hash-sigs on fresh random inputs, through `Assay.Kat.Differential` and
+  `differential/lms_nist_api.c` (the implementation behind the NIST signature API that
+  Assay's driver serves, built under AddressSanitizer and UBSan by
+  `scripts/build_reference.sh`). Signing draws a random count, so every leaf of every level is
+  exercised. The implementation derives the `SEED` and `I` of a level below the top from its
+  parent (Appendix A's hash at `j = 0xfffe` and `0xffff`, indices the RFC leaves free); the
+  script does the same, so the comparison covers the keys too.
 
 Every function is executable and tested by the vectors; the correctness and security
 theorems are about these same functions.

@@ -6,7 +6,7 @@
 |------|-------|
 | Specification | RFC 8554 (April 2019): LM-OTS, LMS, HSS with SHA-256; RFC 9858 (October 2025): the SHA-256/192, SHAKE256/256 and SHAKE256/192 parameter sets; NIST SP 800-208 (October 2020), which approves both |
 | Test vectors | RFC 8554 Appendix F (two HSS test cases, `L = 2`; the second with the private keys), RFC 9858 Appendix A (four test cases with private keys); NIST ACVP-Server commit `c719d09ba78c58c8a2083f0967c23fafb2e088bc` (release v1.1.0.44, 2026-12-01): `LMS-keyGen-1.0`, `LMS-sigGen-1.0`, `LMS-sigVer-1.0`, `LMS-sigGen-SP800-208`, `LMS-sigVer-SP800-208` |
-| Reference implementation | none pinned yet; candidate for differential tests: github.com/cisco/hash-sigs, whose randomizer derivation the RFC vectors follow |
+| Reference implementation | github.com/cisco/hash-sigs at commit `77688282cbfc0070f5355efeae8d2ea2f57b9168` (2026-11-02), whose randomizer derivation the RFC vectors follow; it implements the SHA-256 types with 32-byte hashes only |
 
 `scripts/fetch_vectors.sh` fetches the ACVP files and the RFC texts, each checked by SHA-256,
 and `scripts/extract_rfc_vectors.py` turns the RFC test cases into ACVP's JSON layout.
@@ -38,7 +38,7 @@ A scheme joins Assay when this repository has (Assay `docs/DEVELOPMENT.md` § 4.
 | 8 | Correctness: honest signatures verify, for every parameter set | done (`OtsType.candidate_sign`, `LmsType.lmsVerify_sign`, `hssVerify_sign`) |
 | 9 | Security: the scheme's notion as a bound on a named reduction under named assumptions | done: LMS (`byteScheme_strongUnforgeableAdvantage_le`), HSS (`hssScheme_strongUnforgeableAdvantage_le`) |
 | 10 | The shared gates in CI (`assay-gates.yml`) | done |
-| 11 | Differential tests against the reference (`Assay.Kat.Differential`, the `differential-command` of the gates) | L3 |
+| 11 | Differential tests against the reference (`Assay.Kat.Differential`, the `differential-command` of the gates) | done: seven HSS configurations of one to eight levels against cisco/hash-sigs under AddressSanitizer and UBSan (`scripts/Differential.lean`) |
 
 ## Milestones
 
@@ -55,5 +55,5 @@ One pull request per milestone, each with every test passing locally.
    `Assay.SyncEncoding`. Then HSS by composition: each level is the two-level scheme of
    `Assay.SyncHierarchy` (LMS certifying the next level's public key at each leaf), the
    levels nest, and the executable `hssSign` and `hssVerify` encode the nested scheme.
-4. **L3, differential tests** against a C reference (cisco/hash-sigs), through
+4. **L3, differential tests** (done) against a C reference (cisco/hash-sigs), through
    `Assay.Kat.Differential`.
