@@ -31,7 +31,7 @@ HSS, at most eight levels.
 
 namespace LMS
 
-open VCVio.Algorithms.IndexedChain
+open VCVio.Algorithms.IndexedChain Assay.Kat.Bytes
 
 namespace OtsType
 

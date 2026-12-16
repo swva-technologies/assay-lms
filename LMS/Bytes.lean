@@ -1,26 +1,22 @@
 module
 
 public import LMS.Hash
+public import Assay.Kat.Bytes
 
 /-!
 # Byte-string lemmas
 
-Sizes of the hashes and encodings, and slicing a concatenation of equal-length byte arrays
-back into its parts: what the correctness proofs need to read a signature back.
+Sizes of the hashes and encodings, reading `u32str` back, and slicing a concatenation of
+equal-length byte arrays back into its parts: what the correctness proofs need to read a
+signature back. The facts about `ByteArray` alone (reading a byte inside or after a prefix,
+suffixes) are Assay's `Assay.Kat.Bytes`.
 -/
 
 @[expose] public section
 
 namespace LMS
 
-/-- Folding `++` from an accumulator appends the fold from the empty array. -/
-theorem foldl_append_eq (acc : ByteArray) (xs : List ByteArray) :
-    xs.foldl (· ++ ·) acc = acc ++ xs.foldl (· ++ ·) ByteArray.empty := by
-  induction xs generalizing acc with
-  | nil => simp
-  | cons x xs ih =>
-    simp only [List.foldl_cons]
-    rw [ih (acc ++ x), ih (ByteArray.empty ++ x), ByteArray.empty_append, ByteArray.append_assoc]
+open Assay.Kat.Bytes
 
 /-- The concatenation of no arrays is empty. -/
 @[simp] theorem concatBytes_nil : concatBytes [] = ByteArray.empty := rfl
@@ -105,25 +101,6 @@ theorem readU32_u32str_append (x : Nat) (hx : x < 2 ^ 32) (b : ByteArray) :
   simp [u32str, ByteArray.getElem_eq_getElem_data, Nat.toUInt8]
   omega
 
-/-- Reading after a prefix `a` reads the rest, byte by byte. -/
-theorem get!_append_size_add (a b : ByteArray) (k : Nat) :
-    (a ++ b).get! (a.size + k) = b.get! k := by
-  change (a ++ b).data[a.size + k]! = b.data[k]!
-  by_cases hk : k < b.size
-  · rw [getElem!_pos (a ++ b).data _ (by simp; omega), getElem!_pos b.data _ (by simpa using hk)]
-    simp only [ByteArray.data_append]
-    rw [Array.getElem_append_right (by simp)]
-    simp
-  · rw [getElem!_neg (a ++ b).data _ (by simp; omega), getElem!_neg b.data _ (by simpa using hk)]
-
-/-- Reading inside a prefix `a` reads `a`, byte by byte. -/
-theorem get!_append_left (a b : ByteArray) (k : Nat) (hk : k < a.size) :
-    (a ++ b).get! k = a.get! k := by
-  change (a ++ b).data[k]! = a.data[k]!
-  rw [getElem!_pos (a ++ b).data _ (by simp; omega), getElem!_pos a.data _ (by simpa using hk)]
-  simp only [ByteArray.data_append]
-  exact Array.getElem_append_left _
-
 /-- Reading inside a prefix `a` ignores what follows it. -/
 theorem readU32_append_left (a b : ByteArray) (off : Nat) (h : off + 4 ≤ a.size) :
     readU32 (a ++ b) off = readU32 a off := by
@@ -131,10 +108,6 @@ theorem readU32_append_left (a b : ByteArray) (off : Nat) (h : off + 4 ≤ a.siz
   simp only [readU32, h, h', ↓reduceIte, get!_append_left a b off (by omega),
     get!_append_left a b (off + 1) (by omega), get!_append_left a b (off + 2) (by omega),
     get!_append_left a b (off + 3) (by omega)]
-
-/-- The suffix of `a ++ b` after `a` is `b`. -/
-theorem extract_append_size_size (a b : ByteArray) : (a ++ b).extract a.size (a ++ b).size = b :=
-  ByteArray.extract_append_eq_right rfl (by simp [ByteArray.size_append])
 
 /-- Reading after a prefix `a` reads the rest. -/
 theorem readU32_append_size_add (a b : ByteArray) (off : Nat) :
