@@ -123,11 +123,6 @@ theorem readU32_append_size_add (a b : ByteArray) (off : Nat) :
 theorem readU32_append_size (a b : ByteArray) : readU32 (a ++ b) a.size = readU32 b 0 := by
   simpa using readU32_append_size_add a b 0
 
-theorem get!_eq_getElem (b : ByteArray) (k : Nat) (h : k < b.size) : b.get! k = b[k] := by
-  obtain ⟨arr⟩ := b
-  simp only [ByteArray.get!, ByteArray.getElem_eq_getElem_data]
-  exact getElem!_pos arr k h
-
 /-- The four bytes that `readU32` reads are `u32str` of the value it returns. -/
 theorem extract_of_readU32 (b : ByteArray) (off v : Nat) (h : readU32 b off = some v) :
     b.extract off (off + 4) = u32str v := by
@@ -153,13 +148,6 @@ theorem extract_of_readU32 (b : ByteArray) (off v : Nat) (h : readU32 b off = so
 theorem extract_eq_concatBytes_ofFn (b : ByteArray) (a n : Nat) :
     ∀ len, b.extract a (a + n * len) =
       concatBytes (List.ofFn fun i : Fin len => b.extract (a + n * i) (a + n * (i + 1)))
-  | 0 => by simp
-  | len + 1 => by
-    rw [List.ofFn_succ_last, concatBytes_append]
-    simp only [Fin.val_castSucc, Fin.val_last]
-    rw [← extract_eq_concatBytes_ofFn b a n len,
-      ByteArray.extract_eq_extract_append_extract (a + n * len) (by omega)
-        (Nat.add_le_add_left (Nat.mul_le_mul_left _ (Nat.le_succ _)) _)]
-    simp
+  | len => extract_eq_foldl_ofFn b a n len
 
 end LMS

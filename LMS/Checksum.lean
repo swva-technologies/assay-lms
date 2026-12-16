@@ -99,17 +99,6 @@ theorem coef_u16str (ht : t ∈ otsTypes) (x j : Nat) (hx : x < 2 ^ 16) (hj : j 
 def payload (t : OtsType) (s : ByteArray) : Codeword t.u (2 ^ t.w) :=
   fun i => ⟨t.coef s i, by simpa [coef] using Nat.mod_lt _ (Nat.two_pow_pos t.w)⟩
 
-theorem sum_range_sub_add {bound : Nat} (a : Nat → Nat) (ha : ∀ i, a i ≤ bound) (n : Nat) :
-    ((List.range n).map fun i => bound - a i).sum + ∑ i ∈ Finset.range n, a i = n * bound := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [List.range_succ, List.map_append, List.sum_append, Finset.sum_range_succ]
-    have := ha n
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
-    rw [Nat.succ_mul]
-    omega
-
 theorem coef_le (s : ByteArray) (i : Nat) : t.coef s i ≤ 2 ^ t.w - 1 := by
   have := Nat.mod_lt ((s.get! (i * t.w / 8)).toNat / 2 ^ (8 - (t.w * (i % (8 / t.w)) + t.w)))
     (Nat.two_pow_pos t.w)
@@ -123,7 +112,19 @@ theorem checksumSum_eq (ht : t ∈ otsTypes) (s : ByteArray) :
   have hw : 0 < t.w := by rcases w_cases ht with h | h | h | h <;> omega
   have hu : 8 * t.n / t.w = t.u := by
     rw [← u_mul_w ht, Nat.mul_div_cancel _ hw]
-  have hsum := sum_range_sub_add (t.coef s) (coef_le s) t.u
+  -- Each digit is at most `2^w - 1`, so the complements and the digits sum to `u * (2^w - 1)`.
+  have hsum : ∀ n, ((List.range n).map fun i => 2 ^ t.w - 1 - t.coef s i).sum +
+      ∑ i ∈ Finset.range n, t.coef s i = n * (2 ^ t.w - 1) := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [List.range_succ, List.map_append, List.sum_append, Finset.sum_range_succ]
+      have := coef_le (t := t) s n
+      simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+      rw [Nat.succ_mul]
+      omega
+  have hsum := hsum t.u
   have hdigit : Codeword.digitSum (t.payload s) = ∑ i ∈ Finset.range t.u, t.coef s i :=
     Fin.sum_univ_eq_sum_range (t.coef s) t.u
   rw [hu, Winternitz.complement, Winternitz.maximum, hdigit]
