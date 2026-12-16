@@ -50,6 +50,19 @@ each place where the specification documents, the vectors and the model disagree
   `q`, which loses nothing since every signature names its leaf), and its strong unforgeability
   bound `byteScheme_strongUnforgeableAdvantage_le`: VCVio's bound, through Assay's
   `strongUnforgeableAdvantage_le_reduce`.
+* **`LMS/HssSecurity.lean`**: HSS as nested two-level schemes. One level (`levelScheme`) is
+  Assay's `SyncHierarchy.scheme` of `byteScheme` over the levels below, whose key pair at each
+  leaf is derived from its own uniform seed, with the signature `sig || pub || rest` split back
+  by its type codes (`splitLevel`). `bodyScheme` nests the levels for a list of types: the seed
+  (`Seed`) holds the top key and a seed per leaf, an epoch (`Epoch`) names a leaf of every
+  level. `hssScheme` is the executable HSS: the public key `u32str(L) || pub[0]`, `hssSign` with
+  every level at the epoch's leaf, `hssVerify` with the leaf index of every LMS signature equal
+  to the epoch's (`epochsMatch`). It encodes `bodyScheme` (`hssScheme_sign`, by
+  `concatBytes_hssBody`; `hssScheme_verify`, by `splitLevel_of_splitHss` and
+  `bodyScheme_verify_of_splitHss`), so `hssScheme_strongUnforgeableAdvantage_le` bounds it by
+  `hssBound`: the LMS bound of the top level with one signing query per leaf, plus, at each
+  leaf, `hssBound` of the levels below for the inner reduction there. The bound grows with the
+  number of leaves of the upper levels, which is the cost of guessing the attacked leaf.
 * **`scripts/Vectors.lean`** (`lake exe vectors`): the vectors on `Assay.Kat.Acvp`.
 
 Every function is executable and tested by the vectors; the correctness and security

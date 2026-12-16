@@ -21,6 +21,10 @@ theorem). A pull request that changes a headline statement updates this table an
 | `LMS.Gxmss.scheme`: LMS as VCVio's PRF-derived generalized XMSS (`hashInstance`, `encoding`, `prf`, `interpretation`; one signing attempt) | `LMS/Gxmss.lean` | Definition |
 | `LMS.Gxmss.publicKeyOf_eq`, `run_output_eq`, `verify_of_lmsVerify`: the executable LMS public key and signature encode the generalized scheme's, and a signature that `lmsVerify` accepts at its leaf encodes one the generalized scheme accepts (`encodeSignature_readSignature`, `toBytes_merkleRoot`, `toBytes_climb`), for an LMS and an LM-OTS type of the tables with the same hash (`Compatible`) | `LMS/GxmssBytes.lean` | Proved |
 | `LMS.Gxmss.byteScheme_strongUnforgeableAdvantage_le`: the executable LMS functions, one epoch per leaf (`byteScheme`): an adversary with at most `qs` signing queries has strong unforgeability advantage at most VCVio's `GXMSS.PRFDerived.Unforgeability.strongUnforgeabilityBound` for the named adversary `Assay.SyncEncoding.reduce …`: the PRF advantage of VCVio's named reduction against `(I, SEED)` plus the generalized scheme's tweakable-hash and encoding terms | `LMS/Security.lean` | Proved (a bound by the advantages of named reductions; no assumption is made that they are small) |
+| `LMS.Gxmss.levelScheme_strongUnforgeableAdvantage_le`: one HSS level, LMS over a byte scheme with seed-derived keys (`Assay.SyncHierarchy.scheme` with the signature `sig \|\| pub \|\| rest`): at most the LMS bound for the outer reduction, which signs each leaf once, plus the inner scheme's advantage against the inner reduction at each leaf | `LMS/HssSecurity.lean` | Proved (a bound by the advantages of named reductions) |
+| `LMS.Gxmss.bodyScheme_strongUnforgeableAdvantage_le`: the nested levels for a list of types, against an adversary with at most `qs` signing queries: at most `hssBound` | `LMS/HssSecurity.lean` | Proved (a bound by the advantages of named reductions) |
+| `LMS.Gxmss.hssScheme_strongUnforgeableAdvantage_le`: the executable HSS functions (`hssScheme`: `hssPublicKey`, `hssSign`, `hssVerify`), one to eight levels of compatible types (`AllCompatible`), an adversary with at most `qs` signing queries: strong unforgeability advantage at most `hssBound` for the named adversary `Assay.SyncEncoding.reduce …`, the LMS bound of every level of every certified chain | `LMS/HssSecurity.lean` | Proved (a bound by the advantages of named reductions; no assumption is made that they are small) |
+| `LMS.Gxmss.hssScheme_sign`, `hssScheme_verify`, `concatBytes_hssBody`, `bodyScheme_verify_of_splitHss`: `hssSign` is `u32str(L - 1)` followed by the nested scheme's signature, and a signature that `hssVerify` accepts at its leaves is one that the nested scheme accepts | `LMS/HssSecurity.lean` | Proved |
 | `LMS.OtsType.ofCode?`, `ofName?`, `LMS.LmsType.ofCode?`, `ofName?` | `LMS/Parameters.lean` | Tested (all vectors) |
 | `LMS.HashFn.digest`, `LMS.u32str`, `u16str`, `u8str`, `readU32`, `concatBytes` | `LMS/Hash.lean` | Tested (all vectors) |
 | `LMS.OtsType.coef`, `cksm`, `digits`, `chainStep`, `privateElement`, `privateKey`, `randomizer`, `publicK`, `messageHash`, `sign`, `candidate` | `LMS/Ots.lean` | Tested: RFC key generation and signing, every verification |
@@ -29,7 +33,9 @@ theorem). A pull request that changes a headline statement updates this table an
 
 The tree is proved equal to its recursive specification (`tree_getElem`), and LMS key
 generation, signing and verification are proved to encode VCVio's generalized XMSS
-(`publicKeyOf_eq`, `run_output_eq`, `verify_of_lmsVerify`); the byte helpers of that bridge
+(`publicKeyOf_eq`, `run_output_eq`, `verify_of_lmsVerify`), and HSS signing and
+verification to encode the nested two-level schemes (`hssScheme_sign`, `hssScheme_verify`); the
+byte helpers of that bridge
 (`toBytes`, `ofBytes`, `encodeSignature`, `readSignature`) are proved to invert each other where
 it is used. Every other executable function above is tested only. The correctness theorems are
 about these executable functions themselves.
