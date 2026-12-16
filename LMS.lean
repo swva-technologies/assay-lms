@@ -8,6 +8,10 @@ public import LMS.Hss
 public import LMS.Bytes
 public import LMS.TreeSpec
 public import LMS.Correctness
+public import LMS.Checksum
+public import LMS.Gxmss
+public import LMS.GxmssBytes
+public import LMS.Security
 
 /-!
 # LMS

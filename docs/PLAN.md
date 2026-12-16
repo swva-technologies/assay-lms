@@ -18,7 +18,9 @@ and the Winternitz chain is VCVio's `VCVio.Algorithms.IndexedChain.chain`, whose
 lemma `chain_add` is what LM-OTS correctness needs. VCVio's checksum incomparability
 (`VCVio.Algorithms.ComplementaryChecksum`) is the combinatorial core of LM-OTS
 unforgeability. VCVio's SLH-DSA (`HashSig.SLHDSA`) uses WOTS+ with bitmasks and is not reused:
-LM-OTS hashes `I || q || i || j || tmp` with no masks.
+LM-OTS hashes `I || q || i || j || tmp` with no masks. VCVio's generalized XMSS
+(`HashSig.GXMSS`: a tweakable hash, an incomparable encoding, a keyed function deriving the
+secrets) does fit LMS, and its PRF-derived unforgeability bound is LMS's security theorem.
 
 ## The scheme contract
 
@@ -32,9 +34,9 @@ A scheme joins Assay when this repository has (Assay `docs/DEVELOPMENT.md` § 4.
 | 4 | Executable key generation, signing and verification on byte arrays | done (`LMS/Ots.lean`, `LMS/Tree.lean`, `LMS/Hss.lean`) |
 | 5 | All official vectors reproduced (here RFC test cases and ACVP vector sets, through `Assay.Kat.Acvp`) | done: 6 RFC cases, 9 keyGen, 62 sigGen, 16 sigVer |
 | 6 | Specification quirks recorded (`docs/DEVELOPMENT.md`) | done |
-| 7 | Bridge theorems, or each executable function listed as tested only | tested only, with the tree proved equal to its recursive specification (`tree_getElem`) (`docs/API_SURFACE.md`) |
+| 7 | Bridge theorems, or each executable function listed as tested only | LMS key generation, signing and verification encode VCVio's generalized XMSS (`publicKeyOf_eq`, `run_output_eq`, `verify_of_lmsVerify`); the tree equals its recursive specification (`tree_getElem`); the rest tested only (`docs/API_SURFACE.md`) |
 | 8 | Correctness: honest signatures verify, for every parameter set | done (`OtsType.candidate_sign`, `LmsType.lmsVerify_sign`, `hssVerify_sign`) |
-| 9 | Security: the scheme's notion as a bound on a named reduction under named assumptions | L2 |
+| 9 | Security: the scheme's notion as a bound on a named reduction under named assumptions | LMS done (`byteScheme_strongUnforgeableAdvantage_le`); HSS in L2 |
 | 10 | The shared gates in CI (`assay-gates.yml`) | done |
 | 11 | Differential tests against the reference (`Assay.Kat.Differential`, the `differential-command` of the gates) | L3 |
 
@@ -47,8 +49,9 @@ One pull request per milestone, each with every test passing locally.
 2. **L1, correctness** (done). For every parameter set, an honest LM-OTS, LMS and HSS signature
    verifies: chain composition (`chain_add`), the authentication path climbs to the root of
    the tree, and the byte encodings parse back.
-3. **L2, security.** LMS unforgeability of a one-time-used key, in the random-oracle model
-   (the shape of Katz's and Fluhrer's analyses), as a bound on a named reduction; then HSS by
-   composition.
+3. **L2, security.** LMS first (done): LMS is an instance of VCVio's PRF-derived generalized
+   XMSS (`HashSig.GXMSS`, ePrint 2025/055), the executable functions are proved to encode it,
+   and VCVio's strong unforgeability bound carries over to them through
+   `Assay.SyncEncoding`. Then HSS by composition.
 4. **L3, differential tests** against a C reference (cisco/hash-sigs), through
    `Assay.Kat.Differential`.

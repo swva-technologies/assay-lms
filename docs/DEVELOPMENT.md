@@ -28,10 +28,32 @@ each place where the specification documents, the vectors and the model disagree
   (type codes, sizes, the LM-OTS signature, each path node) and climbs to the root. HSS
   inducts over the levels (`splitHss_hssBody`): with the signature, public key and remainder
   generalized to opaque byte strings, the proof never unfolds a tree.
+* **`LMS/Checksum.lean`**: LM-OTS's digits against VCVio's Winternitz word. VCVio writes the
+  checksum's digits least significant first and LMS most significant first, so the two orders
+  differ by `chainOrder`, the involution that reverses the checksum chains; then
+  `digits_eq_word`.
+* **`LMS/Gxmss.lean`**: LMS as VCVio's PRF-derived generalized XMSS (`scheme`). The public
+  parameter is `I`, hashes and randomizers are `m`-byte vectors, chain label `i` is LMS chain
+  `chainOrder i`, and the tweakable hash computes LMS's chain step, leaf hash (over the chain
+  ends in LMS order) and interior hash. The encoding is VCVio's Winternitz encoding of
+  `Q = H(I || u32str(q) || D_MESG || C || message)`. The keyed function's key is `(I, SEED)`;
+  it derives the private elements and `C` as Appendix A and the vectors do. `C` does not depend
+  on the message, which is sound because each leaf signs once.
+* **`LMS/GxmssBytes.lean`**: the executable functions encode the generalized scheme, for an LMS
+  type and an LM-OTS type of the tables with the same hash (`Compatible`): every node of its tree
+  is `LmsType.node` (`toBytes_merkleRoot`), so the public keys agree (`publicKeyOf_eq`);
+  signing agrees in its one attempt (`run_output_eq`); a signature that `lmsVerify` accepts at
+  leaf `q` encodes, through `readSignature`, one that the generalized scheme accepts at epoch
+  `q` (`verify_of_lmsVerify`, by `toBytes_climb`).
+* **`LMS/Security.lean`**: `byteScheme`, the executable LMS functions as a synchronized
+  signature scheme (epoch = leaf; verification at `q` also asks that the signature names leaf
+  `q`, which loses nothing since every signature names its leaf), and its strong unforgeability
+  bound `byteScheme_strongUnforgeableAdvantage_le`: VCVio's bound, through Assay's
+  `strongUnforgeableAdvantage_le_reduce`.
 * **`scripts/Vectors.lean`** (`lake exe vectors`): the vectors on `Assay.Kat.Acvp`.
 
-Every function is executable and tested by the vectors; the correctness theorems are about
-these same functions.
+Every function is executable and tested by the vectors; the correctness and security
+theorems are about these same functions.
 
 ## The vectors
 
