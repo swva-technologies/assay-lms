@@ -31,6 +31,8 @@ lake build LMS.Parameters   # one module
 lake env lean scripts/HeadlineStatements.lean
 ./scripts/fetch_vectors.sh       # ACVP vector sets and RFC test cases into kat/, SHA-256 checked
 lake exe vectors                 # ACVP_TESTS, ACVP_FIRST, ACVP_SETS bound the run
+./scripts/build_reference.sh     # cisco/hash-sigs, sanitized, behind the NIST API (needs libcrypto)
+lake exe diff                    # differential tests; DIFF_CASES, DIFF_SEED, DIFF_FILES bound the run
 ```
 
 ## Source layout
@@ -57,6 +59,10 @@ scripts/
   Vectors.lean           The official vectors (`lake exe vectors`) on Assay's ACVP runner
   fetch_vectors.sh       Fetches the ACVP vector sets and the RFC texts, checked by SHA-256
   extract_rfc_vectors.py Turns the RFC test cases into vector sets in ACVP's JSON layout
+  Differential.lean      Differential tests (`lake exe diff`) against cisco/hash-sigs
+  build_reference.sh     Fetches cisco/hash-sigs at a pinned commit and builds the drivers
+differential/
+  api.h, lms_nist_api.c  cisco/hash-sigs behind the NIST signature API, for Assay's driver
 docs/
   PLAN.md                Target, reuse and milestones
   API_SURFACE.md         Headline declarations and status
@@ -100,4 +106,5 @@ Before committing any `.lean` file, build that module with `lake build <Module.P
 CI calls Assay's reusable workflow `assay-gates.yml` with roots `LMS`: the build
 without warnings, no `sorry`, no `axiom` declarations, manifest drift, hypothesis
 consumption, the axiom audit, the headline statement freeze, the naming rule on new
-declarations, and every test vector (`lake exe vectors`).
+declarations, every test vector (`lake exe vectors`), and the differential tests against
+cisco/hash-sigs (`lake exe diff`, two cases of three configurations).

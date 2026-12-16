@@ -20,3 +20,9 @@ jobs:
       roots: LMS
       source-dirs: LMS scripts
       test-command: ./scripts/fetch_vectors.sh && lake build vectors && lake exe vectors
+      # Builds cisco/hash-sigs (an implementation of RFC 8554) at a pinned commit under
+      # AddressSanitizer and UBSan, and compares the executable HSS functions with it on fresh
+      # random inputs: two cases of the three fastest configurations.
+      differential-command: >-
+        ./scripts/build_reference.sh && lake build diff &&
+        DIFF_CASES=2 DIFF_FILES=HSS-H5W1,HSS-H5W2-H5W4-H5W1,HSS-8xH5W1 lake exe diff
