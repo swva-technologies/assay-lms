@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Extract the HSS/LMS test cases of RFC 8554 (Appendix F) and RFC 9858 (Appendix A) from the
 RFC text into vector sets in the ACVP JSON layout, for `lake exe vectors`.
 

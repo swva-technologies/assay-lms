@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Fetch cisco/hash-sigs (an implementation of RFC 8554 HSS) at a pinned commit into
 # .lake/reference/src, and build, per HSS configuration of scripts/Differential.lean,
 # Assay's driver of the NIST signature API (differential/nist_sign_driver.c of the

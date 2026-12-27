@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 /*
  * The NIST signature API over cisco/hash-sigs (see api.h), so that Assay's differential
  * driver can run it beside the Lean model (scripts/Differential.lean):

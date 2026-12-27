@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 #
 # Fetch the official LMS/HSS test vectors into kat/ (data only), each file checked against its
 # SHA-256:

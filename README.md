@@ -18,7 +18,7 @@ a pinned commit: recorded in [`docs/PLAN.md`](docs/PLAN.md).
 | ACVP LMS keyGen (9), sigGen (62), sigVer (16), revisions 1.0 and SP800-208 | all match |
 | Differential tests against cisco/hash-sigs (sanitized), 7 HSS configurations of 1 to 8 levels | keys, signatures and verdicts agree on fresh random inputs and modified ones |
 | Correctness (honest signatures verify) | proved for LM-OTS, LMS and HSS (one to eight levels), every parameter set |
-| Security | LMS: strong unforgeability of the executable functions bounded by VCVio's bound for PRF-derived generalized XMSS, which is a sum of named reductions' advantages; HSS (one to eight levels): the same, summed over every level of every certified chain (Proved) |
+| Security | LMS: strong unforgeability of the executable functions bounded by VCVio's bound for PRF-derived generalized XMSS, which is a sum of named reductions' advantages; HSS (one to eight levels): the same, summed over every level of every certified chain (Proved). The verifier in these bounds also checks that the signature's leaf indices are the forgery's epoch; that honest signatures pass this check is not yet proved |
 
 Each theorem's status (Proved, Proved under assumption, Statement only, Tested) is in
 [`docs/API_SURFACE.md`](docs/API_SURFACE.md); cite results only with it.
