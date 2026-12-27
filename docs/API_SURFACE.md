@@ -24,6 +24,7 @@ theorem). A pull request that changes a headline statement updates this table an
 | `LMS.Gxmss.levelScheme_strongUnforgeableAdvantage_le`: one HSS level, LMS over a byte scheme with seed-derived keys (`Assay.SyncHierarchy.scheme` with the signature `sig \|\| pub \|\| rest`): at most the LMS bound for the outer reduction, which signs each leaf once, plus the inner scheme's advantage against the inner reduction at each leaf | `LMS/HssSecurity.lean` | Proved (a bound by the advantages of named reductions) |
 | `LMS.Gxmss.bodyScheme_strongUnforgeableAdvantage_le`: the nested levels for a list of types, against an adversary with at most `qs` signing queries: at most `hssBound` | `LMS/HssSecurity.lean` | Proved (a bound by the advantages of named reductions) |
 | `LMS.Gxmss.hssScheme_strongUnforgeableAdvantage_le`: the executable HSS functions (`hssScheme`: `hssPublicKey`, `hssSign`, `hssVerify`), one to eight levels of compatible types (`AllCompatible`), an adversary with at most `qs` signing queries: strong unforgeability advantage at most `hssBound` for the named adversary `Assay.SyncEncoding.reduce …`, the LMS bound of every level of every certified chain | `LMS/HssSecurity.lean` | Proved (a bound by the advantages of named reductions; no assumption is made that they are small) |
+| `LMS.Gxmss.byteScheme_verify_sign`, `LMS.Gxmss.hssScheme_verify_sign`: honest signatures pass the security schemes' verifiers, leaf check included: an LMS signature at leaf `q` verifies at epoch `q`, and an HSS signature (one to eight levels of compatible types) at an epoch verifies at that epoch (`epochsMatch_of_leaves`, `splitHss_hssBody`) | `LMS/HssSecurity.lean` | Proved |
 | `LMS.Gxmss.hssScheme_sign`, `hssScheme_verify`, `concatBytes_hssBody`, `bodyScheme_verify_of_splitHss`: `hssSign` is `u32str(L - 1)` followed by the nested scheme's signature, and a signature that `hssVerify` accepts at its leaves is one that the nested scheme accepts | `LMS/HssSecurity.lean` | Proved |
 | `LMS.OtsType.ofCode?`, `ofName?`, `LMS.LmsType.ofCode?`, `ofName?` | `LMS/Parameters.lean` | Tested (all vectors) |
 | `LMS.HashFn.digest`, `LMS.u32str`, `u16str`, `u8str`, `readU32`, `concatBytes` | `LMS/Hash.lean` | Tested (all vectors) |
@@ -41,7 +42,6 @@ it is used. Every other executable function above is tested only. The correctnes
 about these executable functions themselves.
 
 The security theorems are about `byteScheme` and `hssScheme`, whose verifiers are `lmsVerify` and
-`hssVerify` with one more check: that the signature's leaf indices are the forgery's epoch. Two
-facts about that check are not theorems yet: that honest signatures pass it (the correctness
-theorems above cover `lmsVerify` and `hssVerify` only), and that a signature `lmsVerify` or
-`hssVerify` accepts passes it at the leaves it names.
+`hssVerify` with one more check: that the signature's leaf indices are the forgery's epoch. Honest signatures pass it
+(`byteScheme_verify_sign`, `hssScheme_verify_sign`). That a signature `lmsVerify` or `hssVerify`
+accepts passes it at the leaves it names is argued in `docs/DEVELOPMENT.md`, not proved.

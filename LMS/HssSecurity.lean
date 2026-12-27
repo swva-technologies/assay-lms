@@ -532,4 +532,88 @@ theorem hssScheme_strongUnforgeableAdvantage_le (top : LmsType × OtsType)
   · exact bodyScheme_strongUnforgeableAdvantage_le qs top rest hc _
       (Assay.SyncEncoding.signingQueryBound_reduce _ _ _ _ hq)
 
+/-! ## Honest signatures pass the security verifiers -/
+
+/-- An LMS signature at leaf `q` starts with `u32str(q)`. -/
+theorem readU32_signatureOf {lms : LmsType} {ots : OtsType} (hc : Compatible lms ots)
+    (key : Key lms) (q : Fin (2 ^ lms.h)) (message : ByteArray) :
+    readU32 (signatureOf lms ots key q message) 0 = some q.val :=
+  HssLevel.readU32_signLeaf (lv := levelOf (lms, ots) key q)
+    ⟨hc.lms_mem, hc.ots_mem, size_toBytes _, q.isLt⟩ _ message
+
+/-- **Honest LMS signatures pass `byteScheme`'s verifier**, leaf check included: the signature
+at leaf `q` verifies at epoch `q` under the key's public key. -/
+theorem byteScheme_verify_sign {lms : LmsType} {ots : OtsType} (hc : Compatible lms ots)
+    (key : Key lms) (q : Fin (2 ^ lms.h)) (message : ByteArray) :
+    (byteScheme lms ots).verify (publicKeyOf lms ots key) q message
+      (signatureOf lms ots key q message) = true := by
+  simp only [byteScheme, readU32_signatureOf hc, beq_self_eq_true, Bool.and_true]
+  exact HssLevel.lmsVerify_signLeaf (lv := levelOf (lms, ots) key q)
+    ⟨hc.lms_mem, hc.ots_mem, size_toBytes _, q.isLt⟩ message
+
+/-- Every level of compatible types at a seed and an epoch is well formed. -/
+theorem wellFormed_hssLevels : (top : LmsType × OtsType) → (rest : List (LmsType × OtsType)) →
+    AllCompatible top rest → (seed : Seed top rest) → (e : Epoch top rest) →
+    ∀ lv ∈ hssLevels top rest seed e, lv.WellFormed
+  | top, [], hc, key, q, lv, hlv => by
+    simp only [hssLevels, List.mem_singleton] at hlv
+    subst hlv
+    exact ⟨hc.lms_mem, hc.ots_mem, size_toBytes _, q.isLt⟩
+  | top, next :: rest, hc, seed, e, lv, hlv => by
+    simp only [hssLevels, List.mem_cons] at hlv
+    rcases hlv with rfl | hlv
+    · exact ⟨hc.1.lms_mem, hc.1.ots_mem, size_toBytes _, e.1.isLt⟩
+    · exact wellFormed_hssLevels next rest hc.2 (seed.2 e.1) e.2 lv hlv
+
+/-- Signatures whose leaf indices are those of the levels at an epoch match the epoch. -/
+theorem epochsMatch_of_leaves : (top : LmsType × OtsType) →
+    (rest : List (LmsType × OtsType)) → (seed : Seed top rest) → (e : Epoch top rest) → (sigs : List ByteArray) →
+    sigs.map (readU32 · 0) = (hssLevels top rest seed e).map (some ·.q) →
+    epochsMatch top rest e sigs = true
+  | top, [], key, q, sigs, h => by
+    match sigs, h with
+    | [sig], h =>
+      simp only [hssLevels, List.map_cons, List.map_nil, List.cons.injEq] at h
+      simp [epochsMatch, h.1, levelOf]
+    | [], h => simp [hssLevels] at h
+    | _ :: _ :: _, h => simp [hssLevels] at h
+  | top, next :: rest, seed, e, sigs, h => by
+    match sigs, h with
+    | sig :: sigs, h =>
+      simp only [hssLevels, List.map_cons, List.cons.injEq] at h
+      simp only [epochsMatch, h.1, levelOf, beq_self_eq_true, Bool.true_and]
+      exact epochsMatch_of_leaves next rest (seed.2 e.1) e.2 sigs h.2
+    | [], h => simp [hssLevels] at h
+
+/-- **Honest HSS signatures pass `hssScheme`'s verifier**, epoch check included: for one to
+eight levels of compatible types, the signature at an epoch verifies at that epoch under the
+seed's public key. -/
+theorem hssScheme_verify_sign (top : LmsType × OtsType) (rest : List (LmsType × OtsType))
+    (hlevels : rest.length + 1 ≤ 8) (hc : AllCompatible top rest) (seed : Seed top rest)
+    (e : Epoch top rest) (message : ByteArray) :
+    (hssScheme top rest).verify (u32str (rest.length + 1) ++ (bodyKey top rest seed).1) e message
+      (hssSign (hssLevels top rest seed e) message) = true := by
+  -- `hssVerify_sign` gives the first conjunct; `splitHss_hssBody` splits the signature into
+  -- LMS signatures carrying the levels' leaves, which `epochsMatch_of_leaves` reads.
+  have hwf := wellFormed_hssLevels top rest hc seed e
+  have hlen := length_hssLevels top rest seed e
+  simp only [hssScheme, Bool.and_eq_true]
+  refine ⟨?_, ?_⟩
+  · rw [← hssPublicKey_hssLevels top rest seed e]
+    exact hssVerify_sign _ (by intro h; simp [h] at hlen) (by omega) hwf message
+  · obtain ⟨tail, htail⟩ := hssLevels_eq_cons top rest seed e
+    rw [htail] at hwf hlen ⊢
+    have hlen' : tail.length = rest.length := by simp at hlen; omega
+    obtain ⟨pairs, last, key, hsplit, -, -, hleaves⟩ :=
+      splitHss_hssBody message tail _ (u32str tail.length) hwf
+    have hsign : hssSign (levelOf top (topKey top rest seed) (topEpoch top rest e) :: tail)
+        message = u32str tail.length ++ concatBytes (hssBody
+          ((levelOf top (topKey top rest seed) (topEpoch top rest e) :: tail).map
+            fun l => (l, l.tree)) message) := by
+      simp only [hssSign, List.length_cons, Nat.add_sub_cancel, concatBytes_cons]
+    rw [hsign, ← hlen', ← size_u32str tail.length, hsplit]
+    have h := epochsMatch_of_leaves top rest seed e (pairs.map Prod.fst ++ [last])
+    rw [htail] at h
+    exact h hleaves
+
 end LMS.Gxmss

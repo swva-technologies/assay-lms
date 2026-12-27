@@ -433,19 +433,28 @@ theorem lmsPublicKeyLength?_publicKey {lv : HssLevel} (h : lv.WellFormed) (rest 
     (lv.lms.size_root_tree lv.ots lv.ident lv.seed)
   exact lmsPublicKeyLength?_append h.1 _ rest h0 hp
 
+/-- A level's signature starts with its leaf index `u32str(q)`. -/
+theorem readU32_signLeaf {lv : HssLevel} (h : lv.WellFormed) (levels : List (Array ByteArray))
+    (message : ByteArray) : readU32 (lv.signLeaf levels message) 0 = some lv.q := by
+  have hq32 : lv.q < 2 ^ 32 :=
+    lt_of_lt_of_le h.2.2.2 (Nat.pow_le_pow_right (by decide) (by have := LmsType.h_le h.1; omega))
+  simp only [signLeaf, LmsType.sign, List.cons_append, concatBytes_cons]
+  exact readU32_u32str_append _ hq32 _
+
 end HssLevel
 
 /-- **HSS signature parsing and the chain of verifications.** After any prefix `A`, the parts
 of an honest signature over the levels `lv :: rest` split into `rest.length` (signature, public
 key) pairs and a last signature; verifying the pairs from `lv`'s public key reaches a key under
-which the last signature verifies the message. -/
+which the last signature verifies the message; the signatures carry the levels' leaves. -/
 theorem splitHss_hssBody (message : ByteArray) :
     ∀ (rest : List HssLevel) (lv : HssLevel) (A : ByteArray), (∀ l ∈ lv :: rest, l.WellFormed) →
       ∃ pairs last key,
         splitHss (A ++ concatBytes (hssBody ((lv :: rest).map fun l => (l, l.tree)) message))
           rest.length A.size = some (pairs, last) ∧
         pairs.foldl hssStep (some (lv.publicKey lv.tree)) = some key ∧
-        lmsVerify key message last = true := by
+        lmsVerify key message last = true ∧
+        (pairs.map Prod.fst ++ [last]).map (readU32 · 0) = (lv :: rest).map (some ·.q) := by
   -- Induction on the levels below `lv`: each step reads one signature and one public key by
   -- their type codes, and the signature verifies the key (`lmsVerify_signLeaf`).
   intro rest
@@ -454,7 +463,9 @@ theorem splitHss_hssBody (message : ByteArray) :
     intro lv A hwf
     have hlv := hwf lv (by simp)
     set s := lv.signLeaf lv.tree message with hsdef
-    refine ⟨[], s, lv.publicKey lv.tree, ?_, rfl, HssLevel.lmsVerify_signLeaf hlv message⟩
+    refine ⟨[], s, lv.publicKey lv.tree, ?_, rfl, HssLevel.lmsVerify_signLeaf hlv message, ?_⟩
+    swap
+    · simp [hsdef, HssLevel.readU32_signLeaf hlv]
     have hsig : A ++ concatBytes (hssBody ([lv].map fun l => (l, l.tree)) message) =
         A ++ (s ++ ByteArray.empty) := by
       simp [hssBody, hsdef]
@@ -466,7 +477,7 @@ theorem splitHss_hssBody (message : ByteArray) :
     intro lv A hwf
     have hlv := hwf lv (by simp)
     have hnext := hwf next (by simp)
-    obtain ⟨pairs, last, key, hsplit, hfold, hver⟩ := ih next
+    obtain ⟨pairs, last, key, hsplit, hfold, hver, hleaves⟩ := ih next
       (A ++ lv.signLeaf lv.tree (next.publicKey next.tree) ++ next.publicKey next.tree)
       (fun l hl => hwf l (List.mem_cons_of_mem _ hl))
     have hstep : hssStep (some (lv.publicKey lv.tree))
@@ -482,12 +493,13 @@ theorem splitHss_hssBody (message : ByteArray) :
           hssBody ((next :: rest).map fun l => (l, l.tree)) message := by
       simp only [List.map_cons]
       rw [hssBody]
+    have hq := HssLevel.readU32_signLeaf hlv lv.tree (next.publicKey next.tree)
     rw [hbody, concatBytes_cons]
     -- From here on the signature, public key and rest are opaque byte strings.
     generalize next.publicKey next.tree = pub at *
     generalize lv.signLeaf lv.tree pub = s at *
     generalize concatBytes (hssBody ((next :: rest).map fun l => (l, l.tree)) message) = B at *
-    refine ⟨(s, pub) :: pairs, last, key, ?_, ?_, hver⟩
+    refine ⟨(s, pub) :: pairs, last, key, ?_, ?_, hver, ?_⟩
     · have hs1 : A ++ (s ++ pub ++ B) = A ++ (s ++ (pub ++ B)) := by
         simp [ByteArray.append_assoc]
       have hs2 : A ++ (s ++ pub ++ B) = (A ++ s) ++ (pub ++ B) := by
@@ -521,6 +533,8 @@ theorem splitHss_hssBody (message : ByteArray) :
         ↓reduceIte]
     · rw [List.foldl_cons, hstep]
       exact hfold
+    · rw [List.map_cons, List.cons_append, List.map_cons, hleaves, hq]
+      rfl
 
 /-- **HSS correctness.** For one to eight well-formed levels (known types, 16-byte identifiers,
 leaves inside their trees) and every message, the HSS signature verifies (Algorithm 10) under
@@ -531,7 +545,7 @@ theorem hssVerify_sign (levels : List HssLevel) (hne : levels ≠ []) (hlen : le
   -- Read `L` and `Nspk`, then split the body with `splitHss_hssBody` after `u32str(L - 1)`.
   obtain ⟨lv, rest, rfl⟩ := List.exists_cons_of_ne_nil hne
   have hlen' : rest.length + 1 < 2 ^ 32 := by simp at hlen; omega
-  obtain ⟨pairs, last, key, hsplit, hfold, hver⟩ :=
+  obtain ⟨pairs, last, key, hsplit, hfold, hver, -⟩ :=
     splitHss_hssBody message rest lv (u32str rest.length) hwf
   have hsign : hssSign (lv :: rest) message = u32str rest.length ++
       concatBytes (hssBody ((lv :: rest).map fun l => (l, l.tree)) message) := by

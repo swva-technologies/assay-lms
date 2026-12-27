@@ -103,3 +103,16 @@ example (top : LmsType × OtsType) (rest : List (LmsType × OtsType))
           (fun _ body => u32str rest.length ++ body) (fun _ raw => raw.extract 4 raw.size)
           adv) :=
   Gxmss.hssScheme_strongUnforgeableAdvantage_le top rest hlevels hc qs adv hqueries
+
+example (lms : LmsType) (ots : OtsType) (hc : Gxmss.Compatible lms ots) (key : Gxmss.Key lms)
+    (q : Fin (2 ^ lms.h)) (message : ByteArray) :
+    (Gxmss.byteScheme lms ots).verify (Gxmss.publicKeyOf lms ots key) q message
+      (Gxmss.signatureOf lms ots key q message) = true :=
+  Gxmss.byteScheme_verify_sign hc key q message
+
+example (top : LmsType × OtsType) (rest : List (LmsType × OtsType))
+    (hlevels : rest.length + 1 ≤ 8) (hc : Gxmss.AllCompatible top rest)
+    (seed : Gxmss.Seed top rest) (e : Gxmss.Epoch top rest) (message : ByteArray) :
+    (Gxmss.hssScheme top rest).verify (u32str (rest.length + 1) ++ (Gxmss.bodyKey top rest seed).1)
+      e message (hssSign (Gxmss.hssLevels top rest seed e) message) = true :=
+  Gxmss.hssScheme_verify_sign top rest hlevels hc seed e message
