@@ -39,3 +39,9 @@ byte helpers of that bridge
 (`toBytes`, `ofBytes`, `encodeSignature`, `readSignature`) are proved to invert each other where
 it is used. Every other executable function above is tested only. The correctness theorems are
 about these executable functions themselves.
+
+The security theorems are about `byteScheme` and `hssScheme`, whose verifiers are `lmsVerify` and
+`hssVerify` with one more check: that the signature's leaf indices are the forgery's epoch. Two
+facts about that check are not theorems yet: that honest signatures pass it (the correctness
+theorems above cover `lmsVerify` and `hssVerify` only), and that a signature `lmsVerify` or
+`hssVerify` accepts passes it at the leaves it names.

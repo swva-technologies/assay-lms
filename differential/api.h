@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 /*
  * The NIST signature API over cisco/hash-sigs (an implementation of RFC 8554 HSS), for
  * Assay's differential driver, at the HSS configuration given at compile time: HSS_LM and
