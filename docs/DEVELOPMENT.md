@@ -47,8 +47,8 @@ each place where the specification documents, the vectors and the model disagree
   `q` (`verify_of_lmsVerify`, by `toBytes_climb`).
 * **`LMS/Security.lean`**: `byteScheme`, the executable LMS functions as a synchronized
   signature scheme (epoch = leaf; verification at `q` also asks that the signature names leaf
-  `q`, which loses nothing since every signature names its leaf; that argument, and that honest
-  signatures pass the added check, are not theorems yet), and its strong unforgeability
+  `q`, which loses nothing since every signature names its leaf; honest signatures pass it,
+  `byteScheme_verify_sign`, but that argument is not a theorem), and its strong unforgeability
   bound `byteScheme_strongUnforgeableAdvantage_le`: VCVio's bound, through Assay's
   `strongUnforgeableAdvantage_le_reduce`.
 * **`LMS/HssSecurity.lean`**: HSS as nested two-level schemes. One level (`levelScheme`) is
@@ -64,9 +64,9 @@ each place where the specification documents, the vectors and the model disagree
   `hssBound`: the LMS bound of the top level with one signing query per leaf, plus, at each
   leaf, `hssBound` of the levels below for the inner reduction there. The bound grows with the
   number of leaves of the upper levels, which is the cost of guessing the attacked leaf.
-  As for `byteScheme`, that honest `hssScheme` signatures pass `epochsMatch`, and that a
-  signature `hssVerify` accepts passes it at the leaves it names, are argued here but not proved;
-  `hssVerify_sign` proves that honest signatures pass `hssVerify` itself.
+  Honest `hssScheme` signatures pass `epochsMatch` (`hssScheme_verify_sign`, from the leaf
+  indices `splitHss_hssBody` reads back); that a signature `hssVerify` accepts passes it at the
+  leaves it names is argued as for `byteScheme`, not proved.
 * **`scripts/Vectors.lean`** (`lake exe vectors`): the vectors on `Assay.Kat.Acvp`.
 * **`scripts/Differential.lean`** (`lake exe diff`): `hssSign`, `hssVerify` and the tree beside
   cisco/hash-sigs on fresh random inputs, through `Assay.Kat.Differential` and
